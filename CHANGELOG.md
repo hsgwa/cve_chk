@@ -1,5 +1,19 @@
 # 変更履歴
 
+## 1.1.0（2026-12-08）
+
+### 追加
+- **Linux の管理 PC でもインストール不要で使える。** リリースに `linux-x64` / `linux-arm64` の tar.gz を付ける（単体で動く Python を同梱。glibc の Linux なら Python が無くても動く）。
+- `scripts/check_all.sh`: Linux の管理 PC で、作業フォルダの全サーバーを 1 台ずつ調べる（`check_all.ps1` と同じ働き）。
+- `tools/set_repository.py`: 会社のリポジトリに移したときに、リポジトリの URL（文書のリンク、ツールが表示する URL、テストの基準）と著作権者をまとめて書き換える。URL の基準は `pyproject.toml` の `[project.urls] Repository`。
+- CI で、Linux の配布物を Python の無いコンテナ（Ubuntu 24.04、Amazon Linux 2023）で動かし、はじめにの手順（`zk demo`、`zk init`、`check_all.sh` を 2 回）を試す。実データの Linux の試験も `check_all.sh` で行う。
+
+### 変更
+- 使い方の文書を Linux / Windows の両方の管理 PC で読めるようにした（手順ごとに両方のコマンド、Linux での展開・更新・アンインストール、SSH での持ち込み・持ち出しの例）。
+- 会社のリポジトリへの移し方を [DEVELOPMENT.md](https://github.com/hsgwa/cve_chk/blob/main/docs/DEVELOPMENT.md) に書いた。
+- `zk` の入口（Linux）は、同梱の Python があればそれを使い、使う人の環境の Python の設定を読み込まない（`-I`）。
+- テストは、入れてある版ではなく手元のコードを試す。
+
 ## 1.0.0（2026-11-27）
 
 使い方を簡単にした。**0.9 までと使い方が変わる**（下の「移行」）。

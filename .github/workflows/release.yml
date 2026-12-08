@@ -1,8 +1,10 @@
 # Attach the no-install packages to each GitHub release.
 #
-#   zeijaku-kakunin-<version>-windows-x64.zip    Python bundled (python.org embeddable package), nothing to install
-#   zeijaku-kakunin-<version>-windows-arm64.zip  same, for Windows on ARM
-#   zeijaku-kakunin-<version>.zip                without Python (needs Python 3.10 or later; also for Linux)
+#   zeijaku-kakunin-<version>-linux-x64.tar.gz    Python bundled (python-build-standalone), nothing to install
+#   zeijaku-kakunin-<version>-linux-arm64.tar.gz  same, for Graviton and other arm64 Linux
+#   zeijaku-kakunin-<version>-windows-x64.zip     Python bundled (python.org embeddable package), nothing to install
+#   zeijaku-kakunin-<version>-windows-arm64.zip   same, for Windows on ARM
+#   zeijaku-kakunin-<version>.zip                 without Python (needs Python 3.10 or later)
 name: release
 on:
   release:
@@ -10,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to attach the packages to (e.g. v0.9.0)"
+        description: "Release tag to attach the packages to (e.g. v1.1.0)"
         required: true
 
 permissions:
@@ -21,6 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PYTHON_EMBED: "3.13.5"
+      PBS_TAG: "20251014"
+      PBS_PYTHON: "3.13.9"
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -30,15 +34,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Build
+      - name: Download the Python runtimes
         run: |
           for arch in amd64 arm64; do
             curl -sSfL -o "embed-$arch.zip" "https://www.python.org/ftp/python/${PYTHON_EMBED}/python-${PYTHON_EMBED}-embed-$arch.zip"
-            sha256sum "embed-$arch.zip"
           done
+          base="https://github.com/astral-sh/python-build-standalone/releases/download/${PBS_TAG}"
+          curl -sSfL -o SHA256SUMS "$base/SHA256SUMS"
+          for arch in x86_64 aarch64; do
+            file="cpython-${PBS_PYTHON}+${PBS_TAG}-${arch}-unknown-linux-gnu-install_only.tar.gz"
+            curl -sSfL -o "$file" "$base/$file"
+            grep " $file\$" SHA256SUMS | sha256sum -c -
+          done
+          sha256sum embed-*.zip
+      - name: Build
+        run: |
+          python tools/build_portable.py --out dist --python-standalone "cpython-${PBS_PYTHON}+${PBS_TAG}-x86_64-unknown-linux-gnu-install_only.tar.gz" --name linux-x64
+          python tools/build_portable.py --out dist --python-standalone "cpython-${PBS_PYTHON}+${PBS_TAG}-aarch64-unknown-linux-gnu-install_only.tar.gz" --name linux-arm64
           python tools/build_portable.py --out dist --python-embed embed-amd64.zip --name windows-x64
           python tools/build_portable.py --out dist --python-embed embed-arm64.zip --name windows-arm64
           python tools/build_portable.py --out dist
-          ls -la dist/*.zip
+          ls -la dist/*.zip dist/*.tar.gz
       - name: Attach to the release
-        run: gh release upload "$TAG" dist/*.zip --clobber
+        run: gh release upload "$TAG" dist/*.zip dist/*.tar.gz --clobber

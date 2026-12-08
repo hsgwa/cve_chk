@@ -76,4 +76,24 @@ powershell -ExecutionPolicy Bypass -File C:\vuln-collect\collect_win.ps1 -AllDri
 
 ## 回収後
 
-持ち出した `out/<ホスト名>/` を、作業フォルダの `inventory\` の下にフォルダごと置きます（[files.md](https://github.com/hsgwa/cve_chk/blob/main/docs/usage/files.md)）。
+持ち出した `out/<ホスト名>/` を、作業フォルダの `inventory` の下にフォルダごと置きます（[files.md](https://github.com/hsgwa/cve_chk/blob/main/docs/usage/files.md)）。
+
+## 持ち込みと持ち出しの例
+
+管理 PC から対象マシンに SSH で入れる場合の例です（入れない場合は、社内の手続きに従って媒体などで運びます）。`web01` は対象マシンの名前です。
+
+```
+# 管理 PC（Linux）: 回収スクリプトと syft を送る
+ssh web01 'sudo mkdir -p /opt/vuln-collect && sudo chown "$USER" /opt/vuln-collect'
+scp ~/zk/collectors/collect_linux.sh syft_<版>_linux_amd64.tar.gz syft_<版>_checksums.txt web01:/opt/vuln-collect/
+
+# 対象マシン: 回収する
+ssh web01 'sudo bash /opt/vuln-collect/collect_linux.sh'
+
+# 管理 PC: 回収物を作業フォルダに持ってきて、対象マシンのフォルダを消す
+scp -r "web01:/opt/vuln-collect/out/*" ~/vuln/inventory/
+ssh web01 'sudo rm -rf /opt/vuln-collect'
+```
+
+- `out` は root の持ち物になります。`scp` で読めないときは、対象マシンで `sudo chown -R "$USER" /opt/vuln-collect/out` を実行してから持ち出します。
+- 対象マシンのホスト名がそのままサーバー名（`inventory` の下のフォルダ名）になります。

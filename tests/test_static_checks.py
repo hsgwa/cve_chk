@@ -138,14 +138,23 @@ def test_markdown_links_are_absolute_and_exist():
     """文書のリンクは GitHub の絶対 URL にする（GitHub のスマホアプリは相対リンクで「Error loading page」になる）。
     このリポジトリへのリンクは、指すファイルが実在すること。"""
     import re
-    base = "https://github.com/hsgwa/cve_chk/"
+    import tomllib
+
+    from zeijaku_kakunin import REPOSITORY_URL
+
+    # リポジトリの URL は pyproject.toml が基準（移したら tools/set_repository.py でまとめて書き換える）
+    repository = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["urls"]["Repository"]
+    assert REPOSITORY_URL == repository, "src/zeijaku_kakunin/__init__.py の REPOSITORY_URL が pyproject.toml と違う"
+    base = repository.rstrip("/") + "/"
     docs = [ROOT / "README.md", ROOT / "CHANGELOG.md", *sorted((ROOT / "docs").rglob("*.md"))]
     for md in docs:
         for target in re.findall(r"\]\(([^)\s]+)\)", md.read_text(encoding="utf-8")):
             if target.startswith("#") or target.startswith("mailto:"):
                 continue
             assert target.startswith("http"), f"{md.name}: 相対リンク {target}"
-            match = re.match(r"(blob|tree|raw)/main/([^#]+)", target[len(base):]) if target.startswith(base) else None
+            # このリポジトリのファイルへのリンクは、すべて基準の URL で書く（書き換え漏れを見つける）
+            assert target.startswith(base) or not re.search(r"/(blob|tree|raw)/main/(docs|README|CHANGELOG|LICENSE)", target),                 f"{md.name}: 基準と違うリポジトリへのリンク {target}"
+            match = re.match(r"(blob|tree|raw)/[^/]+/([^#]+)", target[len(base):]) if target.startswith(base) else None
             if match:
                 path = match.group(2)
                 assert (ROOT / path).exists(), f"{md.name}: 無いファイルへのリンク {target}"
@@ -161,3 +170,32 @@ def test_windows_collector_does_not_change_services_tasks_or_registry():
                  r"(Set|New|Remove|Rename)-ItemProperty", r"\breg(\.exe)?\s+(add|delete|import)", r"New-Item\s+[^\n]*HK(LM|CU):")
     for pattern in forbidden:
         assert not re.search(pattern, text, re.IGNORECASE), pattern
+
+
+def test_set_repository_dry_run_finds_every_place():
+    """会社のリポジトリに移すときの書き換え（tools/set_repository.py）が、URL のある場所をすべて見つける。"""
+    import subprocess
+    import sys
+
+    result = subprocess.run([sys.executable, str(ROOT / "tools" / "set_repository.py"), "--url",
+                             "https://git.example.com/org/zk", "--dry-run"], capture_output=True, text=True,
+                            encoding="utf-8", cwd=ROOT)
+    assert result.returncode == 0, result.stderr
+    for name in ("pyproject.toml", "__init__.py", "README.md", "usage"):
+        assert name in result.stdout, result.stdout
+
+
+def test_linux_check_all_script():
+    """Linux の管理 PC で使う check_all.sh: 実行できる印が付いていて、bash の文法が正しい。"""
+    import shutil
+    import subprocess
+
+    mode = subprocess.run(["git", "ls-files", "-s", "scripts/check_all.sh"], capture_output=True, text=True,
+                          cwd=ROOT).stdout
+    assert mode.startswith("100755"), mode
+    text = (ROOT / "scripts" / "check_all.sh").read_text(encoding="utf-8")
+    assert "\r\n" not in text
+    import re
+    assert not re.search(r'(?<!\+)"\$\{COMMON\[@\]\}"', text)   # 空の配列を set -u で展開すると bash 4.3 以前（Amazon Linux 2 など）で止まる
+    if shutil.which("bash"):
+        assert subprocess.run(["bash", "-n", str(ROOT / "scripts" / "check_all.sh")]).returncode == 0

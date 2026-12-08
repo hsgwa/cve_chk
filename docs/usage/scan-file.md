@@ -1,14 +1,16 @@
 # zip・jar・war などのファイルを調べる（Lambda など）
 
-成果物のファイルを、サーバーで回収せずに管理 PC で調べます。対象は Lambda のデプロイ用 zip とレイヤー、war、ear、fat jar（Spring Boot など）、wheel、展開済みのフォルダです。syft も Linux も要りません。
+成果物のファイルを、サーバーで回収せずに管理 PC で調べます。対象は Lambda のデプロイ用 zip とレイヤー、war、ear、fat jar（Spring Boot など）、wheel、展開済みのフォルダです。syft は要りません。
 
+Linux の例（Windows は `./zk` を `zk` に、パスを `D:\vuln\inventory` などに読み替える）:
 ```
-zk scan-file function.zip layer-1.zip --inventory-dir D:\vuln\inventory --env lambda-my-function
-zk scan-file app.war batch.jar --inventory-dir D:\vuln\inventory
-zk scan-file D:\extracted\my-function --inventory-dir D:\vuln\inventory --env lambda-my-function
+./zk scan-file function.zip layer-1.zip --inventory-dir ~/vuln/inventory --env lambda-my-function
+./zk scan-file app.war batch.jar --inventory-dir ~/vuln/inventory
+./zk scan-file ~/extracted/my-function --inventory-dir ~/vuln/inventory --env lambda-my-function
+./zk check ~/vuln/inventory/lambda-my-function
 ```
 
-- 結果は `inventory\<環境名>\archive_inventory.json` に置かれます。`zk check D:\vuln\inventory\<環境名>` で照合します（`check_all.ps1` でも、ほかのサーバーと同じように照合されます）。
+- 結果は `inventory/<環境名>/archive_inventory.json` に置かれます。`zk check` で照合します（`check_all.sh` / `check_all.ps1` でも、ほかのサーバーと同じように照合されます）。
 - `--env` を付けると、指定したものを 1 つの環境にまとめます（関数とレイヤーなど）。付けなければ、ファイルごとにその名前の環境を作ります。
 - OS は無い扱いです（Windows OS の CVE は「影響なし」）。Lambda のランタイムと OS は AWS の管理なので対象外です。
 - 読めなかったもの（壊れた zip、512 MB を超える入れ子）は「収集状況」シートに出ます。

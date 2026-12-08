@@ -6,7 +6,7 @@
 
 ## 特徴
 
-- **管理 PC もインストール不要。** リリースの zip を展開するだけで使えます（Windows 用は Python も同梱）。要らなくなればフォルダごと消します。
+- **管理 PC もインストール不要。Linux でも Windows でも使える。** リリースの配布物を展開するだけで使えます（Python も同梱）。要らなくなればフォルダごと消します。
 - **対象マシンへのインストールが不要。フォルダ 1 つを消せば元通り。** 対象マシンには回収用のスクリプト（Linux は加えて syft）を入れたフォルダを置いて実行するだけです。何もインストールせず、設定も変えず、書き込むのはそのフォルダの中だけです。回収後にフォルダを消せば元の状態に戻ります（CI で毎回確かめています）。
 - **対象マシンから出るのは、抽出したソフトの一覧（SBOM など）だけ。** 対象マシンはインターネットに接続しません。一覧を人が管理 PC に持ち出します。
 - **脆弱性の照合は手元で行う。** 管理 PC に置いた脆弱性データと突き合わせます。ソフトの一覧やホスト名を外部に送りません。
@@ -34,7 +34,7 @@
 
 ## 処理の流れ
 
-![処理の流れ: 1 人が回収スクリプトを実行、2 人が回収物と CVE の一覧を置く、3 人が check_all.ps1 か zk check を実行、4 ツールが脆弱性データを最新にする、5 ツールが 1 台ずつ照合してレポートを出す、6 人がレポートを見て対応する](https://github.com/hsgwa/cve_chk/raw/main/docs/images/workflow.drawio.png)
+![処理の流れ: 1 人が回収スクリプトを実行、2 人が回収物と CVE の一覧を置く、3 人が check_all か zk check を実行、4 ツールが脆弱性データを最新にする、5 ツールが 1 台ずつ照合してレポートを出す、6 人がレポートを見て対応する](https://github.com/hsgwa/cve_chk/raw/main/docs/images/workflow.drawio.png)
 
 調査のたびに脆弱性データを最新にしてから照合するので、**新しい脆弱性は回収をし直さなくても、調査を実行すれば見つかります**。回収をし直すのは、対象マシンのソフトが変わったとき（更新、追加）です。
 
@@ -63,7 +63,7 @@
 
 | | 必要なもの |
 |---|---|
-| 管理 PC | Windows（Linux でも動く）。**インストール不要**（リリースの zip を展開するだけ。Windows 用は Python も同梱。pip で入れる場合は Python 3.10 以降）、インターネット接続（OSV.dev、Amazon Linux のリポジトリ、Microsoft）、空きディスク 5 GB 以上（脆弱性データ 2.3 GB と、全件の取り直しの間の一時的な分） |
+| 管理 PC | Linux（x86_64 / arm64、glibc）または Windows（x64 / ARM64）。**インストール不要**（リリースの配布物を展開するだけ。Python も同梱。pip で入れる場合は Python 3.10 以降）、インターネット接続（OSV.dev、Amazon Linux のリポジトリ、Microsoft）、空きディスク 5 GB 以上（脆弱性データ 2.3 GB と、全件の取り直しの間の一時的な分） |
 | 対象マシン（Linux） | bash、syft の tar.gz（amd64 / arm64）。root での実行を推奨 |
 | 対象マシン（Windows） | Windows PowerShell 5.1 以降。管理者での実行を推奨 |
 
@@ -73,7 +73,7 @@
 
 ## 品質
 
-- push のたびに GitHub Actions で、単体テスト（Windows / Linux、Python 3.10 / 3.13）と、Windows Server 2025・Amazon Linux 2023・Ubuntu 24.04 での回収から照合までの試験、調査スクリプト（`check_all.ps1`）の試験を行います。syft は固定の版と最新の版の両方で試します。
+- push のたびに GitHub Actions で、単体テスト（Windows / Linux、Python 3.10 / 3.13）と、Windows Server 2025・Amazon Linux 2023・Ubuntu 24.04 での回収から照合までの試験、調査スクリプト（`check_all.sh` / `check_all.ps1`）の試験、Linux と Windows の配布物を Python の無い環境で動かす試験を行います。syft は固定の版と最新の版の両方で試します。
 - 実機（Windows 11、Ubuntu 24.04、Amazon Linux 2 / 2023）で回収から照合までを通し、同じ SBOM で Grype と結果を比べ、差を 1 件ずつ確かめています（[docs/COMPARISON.md](https://github.com/hsgwa/cve_chk/blob/main/docs/COMPARISON.md)）。
 - 見つけて直した不具合と、同じ種類の不具合を防ぐ検査は [docs/DEFECTS.md](https://github.com/hsgwa/cve_chk/blob/main/docs/DEFECTS.md) にあります。
 

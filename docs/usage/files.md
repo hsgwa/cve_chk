@@ -3,25 +3,25 @@
 ## 作業フォルダ
 
 ```
-D:\vuln\
-  inventory\<サーバー名>\   回収物（人が置く）
-  cve_list\                CVE の一覧（任意。人が置く。最も新しいファイルを使う）
-  reports\<日付>\<サーバー名>\   レポート（自動。reports\latest.txt に最新の日付）
-  logs\                    実行ログ（自動。90 日で消える）
+<作業フォルダ>/                    Linux の例 ~/vuln、Windows の例 D:\vuln
+  inventory/<サーバー名>/          回収物（人が置く）
+  cve_list/                        CVE の一覧（任意。人が置く。最も新しいファイルを使う）
+  reports/<日付>/<サーバー名>/     レポート（自動。reports/latest.txt に最新の日付）
+  logs/                            実行ログ（自動。90 日で消える）
 ```
 
-`zk init D:\vuln` で作れます。ローカルのディスクに作ります。`%TEMP%` など自動で掃除される場所は使いません。
+`zk init ~/vuln`（Windows は `zk init D:\vuln`）で作れます。ローカルのディスクに作ります。`/tmp` や `%TEMP%` など自動で掃除される場所は使いません。
 
-## 回収物 `inventory\<サーバー名>\`
+## 回収物 `inventory/<サーバー名>/`
 
 サーバー 1 台につきフォルダ 1 つです。フォルダ名がサーバー名になります。
 
 ```
-inventory\
-  web-ec2\      cdx_syft.json  os_info.json
-  batch-emr\    cdx_syft.json  os_info.json
-  win-app01\    inventory.json
-  lambda-api\   archive_inventory.json
+inventory/
+  web-ec2/      cdx_syft.json  os_info.json
+  batch-emr/    cdx_syft.json  os_info.json
+  win-app01/    inventory.json
+  lambda-api/   archive_inventory.json
 ```
 
 読み込む形式:

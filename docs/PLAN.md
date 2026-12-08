@@ -16,7 +16,7 @@
 > - 検証状況: Linux の回収（syft 1.18.1）、OSV.dev と Amazon Linux のデータ取得、照合は実データで確認済み。Windows 用スクリプトは Linux 上の PowerShell 7 でファイル解析部分のみ確認（レジストリ・KB・OS 情報は Windows 実機で未検証）。Microsoft の公開データ（MSRC）と Maven Central への接続は、開発環境から到達できず未検証。
 
 ## Context
-オフライン環境（AWS EC2/EMR/Lambda、Linux、Windows）で使っているソフトの一覧を回収し、会社公表の脆弱性リスト（Excel）と突き合わせて、**会社公表の脆弱性1件ごとに「未使用 / 影響なし / 影響あり」**と社内ランク・対応期限を出す Python CLI を新規構築する。リポジトリ `hsgwa/cve_chk` は空なので直下に作成し、ブランチ `ccr-62d85a9c-eh5nfl` に commit & push（PR は作らない）。
+オフライン環境（AWS EC2/EMR/Lambda、Linux、Windows）で使っているソフトの一覧を回収し、会社公表の脆弱性リスト（Excel）と突き合わせて、**会社公表の脆弱性1件ごとに「未使用 / 影響なし / 影響あり」**と社内ランク・対応期限を出す Python CLI を新規構築する。（作業用のブランチとリポジトリの記録は省略）
 
 ### 今回の方針転換（2点）
 1. **回収方法を OS で分ける**

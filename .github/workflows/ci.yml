@@ -169,6 +169,55 @@ jobs:
           if (-not (Test-Path C:\portable-one\report_vulns.csv)) { throw 'no report from zk check' }
           Write-Host 'portable OK'
 
+  portable-linux:
+    # The no-install package for a Linux management PC: build it with the bundled Python, then use it in
+    # containers that have no usable Python (Ubuntu has none; Amazon Linux 2023 has 3.9, which is too old).
+    runs-on: ubuntu-latest
+    env:
+      PBS_TAG: "20251014"
+      PBS_PYTHON: "3.13.9"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build the portable package (Linux x64, Python bundled)
+        run: |
+          base="https://github.com/astral-sh/python-build-standalone/releases/download/${PBS_TAG}"
+          file="cpython-${PBS_PYTHON}+${PBS_TAG}-x86_64-unknown-linux-gnu-install_only.tar.gz"
+          curl -sSfL -o SHA256SUMS "$base/SHA256SUMS"
+          curl -sSfL -o "$file" "$base/$file"
+          grep " $file\$" SHA256SUMS | sha256sum -c -
+          python tools/build_portable.py --out dist --python-standalone "$file" --name linux-x64
+          mkdir portable && tar -xzf dist/*.tar.gz -C portable
+          ls -la portable/*/ portable/*/scripts
+      - name: Use it in clean containers (the steps of docs/usage/README.md)
+        run: |
+          cat > use.sh <<'EOF'
+          set -eu
+          command -v find >/dev/null || dnf install -y -q findutils >/dev/null
+          cd /portable/zeijaku-kakunin-*
+          ./zk --version
+          ./python/bin/python3 -c "import sys; assert sys.prefix.startswith('/portable/'), sys.prefix; print('bundled Python', sys.version.split()[0])"
+          ./zk demo --out-dir /tmp/demo
+          test -f /tmp/demo/web-ec2/report.xlsx
+          ./zk init /tmp/vuln
+          cp -r examples/inventory/* /tmp/vuln/inventory/
+          cp examples/cve_list.xlsx /tmp/vuln/cve_list/
+          ./scripts/check_all.sh /tmp/vuln --skip-update --db-dir examples/vulndb
+          latest=$(cat /tmp/vuln/reports/latest.txt)
+          for server in batch-emr web-ec2 win-app01 win-legacy; do test -f "/tmp/vuln/reports/$latest/$server/report.xlsx"; done
+          ./scripts/check_all.sh /tmp/vuln --skip-update --db-dir examples/vulndb   # the second run compares with the first
+          latest=$(cat /tmp/vuln/reports/latest.txt)
+          test -f "/tmp/vuln/reports/$latest/web-ec2/report_changes.csv"
+          ./zk check /tmp/vuln/inventory/web-ec2 --db-dir examples/vulndb --out-dir /tmp/one
+          test -f /tmp/one/report_vulns.csv
+          echo "portable OK in $(. /etc/os-release; echo "$PRETTY_NAME")"
+          EOF
+          for image in ubuntu:24.04 amazonlinux:2023; do
+            docker run --rm -v "$PWD/portable:/portable" -v "$PWD/use.sh:/use.sh:ro" "$image" bash /use.sh
+          done
+
   linux-e2e:
     strategy:
       fail-fast: false
@@ -240,12 +289,13 @@ jobs:
 
       - name: Match against freshly downloaded data
         run: |
-          printf 'CVE-2021-44228\n' > cve_list.txt
-          zk update --db-dir vulndb --inventory-dir inventory
-          for server in inventory/*/; do
-            name=$(basename "$server")
-            zk check "$server" --cve-list cve_list.txt --db-dir vulndb --out-dir "report/$name" --no-msrc
-          done
+          # Linux の管理 PC の手順: 作業フォルダを作り、check_all.sh で更新と 1 台ずつの照合をまとめて行う
+          zk init work
+          cp -r inventory/* work/inventory/
+          printf 'CVE-2021-44228\n' > work/cve_list/cve_list.txt
+          ./scripts/check_all.sh work --db-dir "$PWD/vulndb"
+          tail -n 1 work/logs/run_*.log
+          mkdir -p report && cp -r "work/reports/$(cat work/reports/latest.txt)"/* report/
           python - <<'EOF'
           import csv, pathlib
           folders = sorted(pathlib.Path("report").iterdir())

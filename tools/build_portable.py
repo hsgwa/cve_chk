@@ -1,14 +1,18 @@
-r"""インストール不要の配布物（ポータブル版）を作る。
+r"""インストール不要の配布物（ポータブル版）を作る（Python 3.11 以降で実行する）。
 
-    python tools/build_portable.py --out dist [--python-embed python-3.13.5-embed-amd64.zip --name windows-x64]
+    python tools/build_portable.py --out dist                                   # Python を含まない版（zip）
+    python tools/build_portable.py --out dist --python-embed python-3.13.5-embed-amd64.zip --name windows-x64
+    python tools/build_portable.py --out dist --python-standalone cpython-3.13.9+20251014-x86_64-unknown-linux-gnu-install_only.tar.gz --name linux-x64
 
-作るもの（dist/zeijaku-kakunin-<版>[-<name>]/ と、その zip）:
+作るもの（dist/zeijaku-kakunin-<版>[-<name>]/ と、その zip。Linux 用は tar.gz）:
     zk.pyz                 ツール本体と依存ライブラリ（すべて Python だけで書かれたもの）を 1 つにした実行ファイル
-    zk.cmd / zk            zk.pyz を実行する入口（Windows / Linux）。python\ があればそれを使う
-    python\                --python-embed を付けたときだけ。python.org の「埋め込み用」Python をそのまま置く
-    scripts\check_all.ps1  調査をまとめて実行するスクリプト
-    collectors\            対象マシンで使う回収スクリプト
-    config.yaml、LICENSE、THIRD_PARTY_LICENSES.txt（同梱した依存ライブラリと Python のライセンス）
+    zk.cmd / zk            zk.pyz を実行する入口（Windows / Linux）。python/ があればそれを使う
+    python/                Windows: --python-embed（python.org の「埋め込み用」Python）
+                           Linux:   --python-standalone（python-build-standalone の install_only。単体で動く Python）
+    scripts/               check_all.ps1（Windows）と check_all.sh（Linux）
+    collectors/            対象マシンで使う回収スクリプト
+    examples/              サンプル（zk demo で使う）
+    config.yaml、LICENSE、THIRD_PARTY_LICENSES.txt（同梱した依存ライブラリと Python のライセンス）、README.txt
 
 管理 PC には何もインストールしない。フォルダを置いて実行し、要らなくなればフォルダごと消す。
 """
@@ -18,7 +22,9 @@ import argparse
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
+import tomllib
 import zipapp
 import zipfile
 from pathlib import Path
@@ -40,9 +46,11 @@ exit /b %ERRORLEVEL%
 """
 
 ZK_SH = """#!/bin/sh
-# 脆弱確認（zk）。インストール不要（Python 3.10 以降が必要）
+# 脆弱確認（zk）。インストール不要。同じフォルダの python/ があればそれを使い、無ければ python3（3.10 以降）を使う
 here="$(cd "$(dirname "$0")" && pwd)"
-exec "${PYTHON:-python3}" "$here/zk.pyz" "$@"
+if [ -x "$here/python/bin/python3" ]; then py="$here/python/bin/python3"; else py="${PYTHON:-python3}"; fi
+# -I: 使う人の環境の Python の設定やパッケージを読み込まない。-X utf8: 文字コードを UTF-8 にそろえる
+exec "$py" -I -X utf8 "$here/zk.pyz" "$@"
 """
 
 MAIN = """import sys
@@ -50,6 +58,12 @@ from zeijaku_kakunin.cli import main
 
 sys.exit(main(prog_name="zk"))
 """
+
+
+def repository_url() -> str:
+    """pyproject.toml の [project.urls] Repository（リポジトリを移したら tools/set_repository.py で書き換える）。"""
+    data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    return data["project"]["urls"]["Repository"].rstrip("/")
 
 
 def version() -> str:
@@ -92,11 +106,23 @@ def add_embedded_python(embed_zip: Path, dest: Path, licenses: list[str]) -> Non
         licenses.append("==== Python (embeddable package) ====\n" + license_file.read_text(encoding="utf-8", errors="replace"))
 
 
+def add_standalone_python(archive: Path, dest_parent: Path, licenses: list[str]) -> None:
+    """python-build-standalone の install_only（python/ の下に bin、lib がある）を展開する。リンクと実行権はそのまま。"""
+    with tarfile.open(archive) as tar:
+        tar.extractall(dest_parent, filter="tar")
+    if not (dest_parent / "python" / "bin" / "python3").exists():
+        raise SystemExit(f"python/bin/python3 がありません。install_only の tar.gz を指定してください: {archive}")
+    for license_file in sorted((dest_parent / "python" / "lib").glob("python3.*/LICENSE.txt"))[:1]:
+        licenses.append("==== Python (python-build-standalone) ====\n"
+                        + license_file.read_text(encoding="utf-8", errors="replace"))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", default="dist")
     parser.add_argument("--python-embed", help="python.org の Windows 用「embeddable package」の zip")
-    parser.add_argument("--name", help="配布物の名前に付ける区別（例 windows-x64）")
+    parser.add_argument("--python-standalone", help="python-build-standalone の Linux 用 install_only の tar.gz")
+    parser.add_argument("--name", help="配布物の名前に付ける区別（例 windows-x64、linux-x64）")
     args = parser.parse_args()
 
     name = f"zeijaku-kakunin-{version()}" + (f"-{args.name}" if args.name else "")
@@ -110,11 +136,17 @@ def main() -> None:
     build_pyz(folder / "zk.pyz", licenses)
     (folder / "zk.cmd").write_bytes(ZK_CMD.replace("\n", "\r\n").encode("utf-8"))
     (folder / "zk").write_text(ZK_SH, encoding="utf-8", newline="\n")
+    (folder / "zk").chmod(0o755)
     if args.python_embed:
         add_embedded_python(Path(args.python_embed), folder / "python", licenses)
+    if args.python_standalone:
+        add_standalone_python(Path(args.python_standalone), folder, licenses)
     (folder / "scripts").mkdir()
     shutil.copy2(ROOT / "scripts" / "check_all.ps1", folder / "scripts")
+    (folder / "scripts" / "check_all.sh").write_bytes((ROOT / "scripts" / "check_all.sh").read_bytes().replace(b"\r\n", b"\n"))
+    (folder / "scripts" / "check_all.sh").chmod(0o755)
     shutil.copytree(ROOT / "collectors", folder / "collectors")
+    (folder / "collectors" / "collect_linux.sh").chmod(0o755)
     shutil.copytree(ROOT / "examples", folder / "examples", ignore=shutil.ignore_patterns("*.py", "__pycache__"))
     for file in ("config.yaml", "LICENSE"):
         shutil.copy2(ROOT / file, folder)
@@ -122,13 +154,20 @@ def main() -> None:
         "同梱している依存ライブラリと Python のライセンス\n\n" + "\n\n".join(licenses), encoding="utf-8")
     (folder / "README.txt").write_text(
         "脆弱確認（zk）" + version() + "\n\n"
-        "インストール不要です。このフォルダで次を実行します（PowerShell では .\\zk）。\n"
-        "  zk demo                       見本のレポートを作る\n"
-        "  zk init D:\\vuln               作業フォルダを作る（中の「はじめに.txt」を読む）\n"
-        "  zk check <回収物のフォルダ>     1 台を調べる\n"
+        "インストール不要です。このフォルダで次を実行します。\n"
+        "  Linux:   ./zk demo、./zk init ~/vuln、./zk check <回収物のフォルダ>、./scripts/check_all.sh ~/vuln\n"
+        "  Windows: zk demo、zk init D:\\vuln、zk check <回収物のフォルダ>（PowerShell では .\\zk）\n"
         "要らなくなったら、このフォルダごと消します。\n\n"
-        "使い方: https://github.com/hsgwa/cve_chk/blob/main/docs/usage/README.md\n", encoding="utf-8")
+        f"使い方: {repository_url()}/blob/main/docs/usage/README.md\n", encoding="utf-8")
 
+    if args.python_standalone:
+        # Linux 用は tar.gz（実行権とリンクを保つ）
+        archive = out / f"{name}.tar.gz"
+        with tarfile.open(archive, "w:gz") as tar:
+            tar.add(folder, arcname=name)
+        print(folder)
+        print(archive)
+        return
     zip_path = shutil.make_archive(str(out / name), "zip", out, name)
     print(folder)
     print(zip_path)

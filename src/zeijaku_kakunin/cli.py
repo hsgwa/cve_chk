@@ -8,7 +8,7 @@ from pathlib import Path
 
 import click
 
-from . import __version__
+from . import REPOSITORY_URL, __version__
 from .config import load_config
 from .cvelist import CveListError, load_cve_list
 from .inventory import load_inventories, load_server
@@ -63,14 +63,15 @@ def main() -> None:
 
     \b
     はじめて使うとき:
-      zk demo                 サンプルでレポートの見本を作る
-      zk init D:\\vuln         作業フォルダを作る（中の「はじめに.txt」を読む）
+      zk demo              サンプルでレポートの見本を作る
+      zk init ~/vuln       作業フォルダを作る（中の「はじめに.txt」を読む。Windows は D:\\vuln など）
 
     \b
-    ふだんの流れ:
-      zk update --inventory-dir D:\\vuln\\inventory     脆弱性データを最新にする
-      zk check D:\\vuln\\inventory\\web01               1 台を調べてレポートを出す
-      zk check D:\\vuln\\inventory\\web01 --cve-list 通達.xlsx   一覧の CVE ごとに影響の有無も出す
+    ふだんの流れ（Linux は ./zk、Windows の PowerShell は .\\zk）:
+      zk update --inventory-dir ~/vuln/inventory/web01       脆弱性データを最新にする
+      zk check ~/vuln/inventory/web01                        1 台を調べてレポートを出す
+      zk check ~/vuln/inventory/web01 --cve-list 通達.xlsx    一覧の CVE ごとに影響の有無も出す
+    全サーバーをまとめて調べるときは scripts/check_all.sh（Windows は scripts\\check_all.ps1）。
     """
 
 
@@ -152,7 +153,7 @@ def db_update(inventory_dir, ecosystems, imports, force_full, db_dir, config_pat
 @click.argument("server", type=click.Path(exists=True, file_okay=False))
 @click.option("--cve-list", type=click.Path(exists=True, dir_okay=False),
               help="調べたい CVE の一覧（Excel / CSV / テキスト。CVE 番号がどこかに書いてあればよい）")
-@click.option("--out-dir", help="レポートの出力先（省略時は out\\<サーバー名>）")
+@click.option("--out-dir", help="レポートの出力先（省略時は out/<サーバー名>）")
 @click.option("--previous", type=click.Path(exists=True, file_okay=False),
               help="前回の出力フォルダ。比べて「新たに見つかった」「解消」を出す")
 @click.option("--db-dir", help="脆弱性データの置き場所（省略時は config.yaml の vulndb.dir）")
@@ -174,7 +175,7 @@ def check(server, cve_list, out_dir, previous, db_dir, cache_dir, config_path, o
           base_date, scanner, trivy_results_dir, save_trivy_json, sample_data=False):
     """1 台のサーバーを調べてレポートを出します。
 
-    SERVER は回収物のフォルダ（対象マシンの out\\<ホスト名>\\ をそのまま置いたもの）です。
+    SERVER は回収物のフォルダ（対象マシンの out/<ホスト名>/ をそのまま置いたもの）です。
     """
     db_info = None
     try:
@@ -343,16 +344,17 @@ def demo(ctx, out_dir):
 _INIT_README = """\
 この作業フォルダの使い方（脆弱確認 zk）
 
-1. inventory\\ の下に、対象マシンから持ち出した回収物を、ホストごとのフォルダのまま置く
-     例: inventory\\web01\\cdx_syft.json、inventory\\web01\\os_info.json
-2. 調べたい CVE の一覧（会社の通達の Excel など）があれば cve_list\\ に置く（無くてもよい）
+1. inventory の下に、対象マシンから持ち出した回収物を、ホストごとのフォルダのまま置く
+     例: {inventory}
+2. 調べたい CVE の一覧（会社の通達の Excel など）があれば cve_list に置く（無くてもよい）
 3. ツールのフォルダで次を実行する（全サーバーを 1 台ずつ調べる）
-     powershell -ExecutionPolicy Bypass -File scripts\\check_all.ps1 -BaseDir {base}
-   1 台だけなら
-     zk check {base}\\inventory\\web01 --cve-list {base}\\cve_list\\通達.xlsx
-4. reports\\<日付>\\<サーバー名>\\report.xlsx を開く
+     Linux:   ./scripts/check_all.sh {base}
+     Windows: powershell -ExecutionPolicy Bypass -File scripts\\check_all.ps1 -BaseDir {base}
+   1 台だけなら（Linux は ./zk）
+     zk check {server} --cve-list {cve_list}
+4. reports/<日付>/<サーバー名>/report.xlsx を開く
 
-使い方: https://github.com/hsgwa/cve_chk/blob/main/docs/usage/README.md
+使い方: {usage}
 """
 
 
@@ -365,9 +367,12 @@ def init_command(folder):
         (base / name).mkdir(parents=True, exist_ok=True)
     readme = base / "はじめに.txt"
     if not readme.exists():
-        readme.write_text(_INIT_README.format(base=base), encoding="utf-8-sig")
+        readme.write_text(_INIT_README.format(
+            base=base, inventory=base / "inventory" / "web01" / "cdx_syft.json", server=base / "inventory" / "web01",
+            cve_list=base / "cve_list" / "通達.xlsx", usage=f"{REPOSITORY_URL}/blob/main/docs/usage/README.md"),
+            encoding="utf-8-sig")
     _echo(f"作業フォルダ: {base}")
-    _echo("作ったもの: inventory\\ cve_list\\ reports\\ logs\\ はじめに.txt")
+    _echo("作ったもの: inventory、cve_list、reports、logs、はじめに.txt")
     _echo(f"次にすること: {readme} を読む")
 
 
