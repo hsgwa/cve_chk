@@ -18,7 +18,6 @@ import argparse
 import re
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,8 +25,12 @@ BINARY = {".png", ".xlsx", ".xlsm", ".zip", ".gz", ".sqlite", ".jar", ".war", ".
 
 
 def current_url() -> str:
-    data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    return data["project"]["urls"]["Repository"].rstrip("/")
+    """pyproject.toml の [project.urls] Repository（Python 3.10 でも動くよう、tomllib を使わずに読む）。"""
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    match = re.search(r'(?m)^Repository\s*=\s*"([^"]+)"', text)
+    if not match:
+        raise SystemExit("pyproject.toml に [project.urls] Repository がありません")
+    return match.group(1).rstrip("/")
 
 
 def tracked_files() -> list[Path]:
@@ -36,6 +39,8 @@ def tracked_files() -> list[Path]:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):   # 英語版の Windows（cp1252）でも日本語の表示で止まらない
+        stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--url", required=True, help="新しいリポジトリの URL（例 https://github.com/acme/zk）")
     parser.add_argument("--branch", help="文書のリンクに使うブランチ（既定は main のまま）")

@@ -138,12 +138,11 @@ def test_markdown_links_are_absolute_and_exist():
     """文書のリンクは GitHub の絶対 URL にする（GitHub のスマホアプリは相対リンクで「Error loading page」になる）。
     このリポジトリへのリンクは、指すファイルが実在すること。"""
     import re
-    import tomllib
 
     from zeijaku_kakunin import REPOSITORY_URL
 
     # リポジトリの URL は pyproject.toml が基準（移したら tools/set_repository.py でまとめて書き換える）
-    repository = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["urls"]["Repository"]
+    repository = re.search(r'(?m)^Repository\s*=\s*"([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8")).group(1)
     assert REPOSITORY_URL == repository, "src/zeijaku_kakunin/__init__.py の REPOSITORY_URL が pyproject.toml と違う"
     base = repository.rstrip("/") + "/"
     docs = [ROOT / "README.md", ROOT / "CHANGELOG.md", *sorted((ROOT / "docs").rglob("*.md"))]
@@ -197,5 +196,6 @@ def test_linux_check_all_script():
     assert "\r\n" not in text
     import re
     assert not re.search(r'(?<!\+)"\$\{COMMON\[@\]\}"', text)   # 空の配列を set -u で展開すると bash 4.3 以前（Amazon Linux 2 など）で止まる
-    if shutil.which("bash"):
+    import os
+    if os.name != "nt" and shutil.which("bash"):   # Windows の bash は WSL のことがあり、Windows のパスを読めない
         assert subprocess.run(["bash", "-n", str(ROOT / "scripts" / "check_all.sh")]).returncode == 0
