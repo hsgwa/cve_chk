@@ -8,7 +8,7 @@
 - CI で `get_syft.sh` と `collect_remote.sh` を試す（SSH をこのマシンでの実行に置き換え、作業用のフォルダが残らないことも確かめる）。
 
 ### 変更
-- **文書のコマンドを、そのまま貼り付けて動く形にした。** `cd` を含め、Linux は `./zk`、Windows は PowerShell で `.\zk`、場所は `~/zk`・`~/vuln`（Windows は `$HOME\zk`・`$HOMEuln`）にそろえた。ダウンロードから展開までのコマンドも載せた。
+- **文書のコマンドを、そのまま貼り付けて動く形にした。** `cd` を含め、Linux は `./zk`、Windows は PowerShell で `.\zk`、場所は `~/zk`・`~/vuln`（Windows は `$HOME\zk`・`$HOME\vuln`）にそろえた。ダウンロードから展開までのコマンドも載せた。
 - **配布物のファイル名から版を外した**（`zeijaku-kakunin-linux-x64.tar.gz` など）。`.../releases/latest/download/<ファイル名>` で常に最新を取得できる。中身は `zk` フォルダ 1 つ（展開すると `~/zk` や `$HOME\zk` になる）。
 - `collect_linux.sh` を sudo で実行したとき、回収物（`out`）を実行した人の持ち物にする（sudo なしで持ち出し、フォルダごと消せる）。
 
