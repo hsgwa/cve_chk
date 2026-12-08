@@ -2,12 +2,25 @@
 
 成果物のファイルを、サーバーで回収せずに管理 PC で調べます。対象は Lambda のデプロイ用 zip とレイヤー、war、ear、fat jar（Spring Boot など）、wheel、展開済みのフォルダです。syft は要りません。
 
-Linux の例（Windows は `./zk` を `zk` に、パスを `D:\vuln\inventory` などに読み替える）:
+**Linux**
 ```
-./zk scan-file function.zip layer-1.zip --inventory-dir ~/vuln/inventory --env lambda-my-function
-./zk scan-file app.war batch.jar --inventory-dir ~/vuln/inventory
-./zk scan-file ~/extracted/my-function --inventory-dir ~/vuln/inventory --env lambda-my-function
+cd ~/zk
+./zk scan-file ~/function.zip ~/layer-1.zip --inventory-dir ~/vuln/inventory --env lambda-my-function
 ./zk check ~/vuln/inventory/lambda-my-function
+```
+
+**Windows（PowerShell）**
+```
+cd $HOME\zk
+.\zk scan-file $HOME\function.zip $HOME\layer-1.zip --inventory-dir $HOME\vuln\inventory --env lambda-my-function
+.\zk check $HOME\vuln\inventory\lambda-my-function
+```
+
+ほかの例（Linux。war や jar、展開済みのフォルダ）:
+```
+cd ~/zk
+./zk scan-file ~/app.war ~/batch.jar --inventory-dir ~/vuln/inventory
+./zk scan-file ~/extracted/my-function --inventory-dir ~/vuln/inventory --env lambda-my-function
 ```
 
 - 結果は `inventory/<環境名>/archive_inventory.json` に置かれます。`zk check` で照合します（`check_all.sh` / `check_all.ps1` でも、ほかのサーバーと同じように照合されます）。

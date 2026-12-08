@@ -1,5 +1,17 @@
 # 変更履歴
 
+## 1.2.0（2026-12-08）
+
+### 追加
+- `scripts/collect_remote.sh`: Linux の管理 PC から、Linux の対象マシンの回収物を SSH でまとめて集める（作業用のフォルダを作り、回収スクリプトと CPU に合う syft を送って root で実行し、回収物を持ってきて、作業用のフォルダを消す）。スクリプトを使わない 1 行のコマンドも文書に載せた。
+- `scripts/get_syft.sh`: 回収で使う syft（amd64 / arm64）を取得し、チェックサムを確かめる。
+- CI で `get_syft.sh` と `collect_remote.sh` を試す（SSH をこのマシンでの実行に置き換え、作業用のフォルダが残らないことも確かめる）。
+
+### 変更
+- **文書のコマンドを、そのまま貼り付けて動く形にした。** `cd` を含め、Linux は `./zk`、Windows は PowerShell で `.\zk`、場所は `~/zk`・`~/vuln`（Windows は `$HOME\zk`・`$HOMEuln`）にそろえた。ダウンロードから展開までのコマンドも載せた。
+- **配布物のファイル名から版を外した**（`zeijaku-kakunin-linux-x64.tar.gz` など）。`.../releases/latest/download/<ファイル名>` で常に最新を取得できる。中身は `zk` フォルダ 1 つ（展開すると `~/zk` や `$HOME\zk` になる）。
+- `collect_linux.sh` を sudo で実行したとき、回収物（`out`）を実行した人の持ち物にする（sudo なしで持ち出し、フォルダごと消せる）。
+
 ## 1.1.0（2026-12-08）
 
 ### 追加

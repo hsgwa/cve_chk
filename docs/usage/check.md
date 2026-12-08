@@ -1,6 +1,6 @@
 # 調べる
 
-コマンドはツールのフォルダで打ちます。Linux は `./zk`、Windows は `zk`（PowerShell は `.\zk`）です。下の例は Linux で書いています。Windows ではパスを `D:\vuln\...` に読み替えます。
+コマンドはそのまま貼り付けて使えます（Windows は PowerShell）。ツールのフォルダは Linux が `~/zk`、Windows が `$HOME\zk`、作業フォルダは `~/vuln` と `$HOME\vuln` です。
 
 ## 全サーバーを 1 台ずつ調べる（ふだんはこれ）
 
@@ -10,18 +10,20 @@
 ```
 cd ~/zk
 ./scripts/check_all.sh ~/vuln
+tail -n 1 ~/vuln/logs/run_$(date +%Y%m%d).log
 ```
 
-**Windows**
+**Windows（PowerShell）**
 ```
-cd /d D:\zk
-powershell -ExecutionPolicy Bypass -File scripts\check_all.ps1 -BaseDir D:\vuln
+cd $HOME\zk
+powershell -ExecutionPolicy Bypass -File .\scripts\check_all.ps1 -BaseDir $HOME\vuln
+Get-Content $HOME\vuln\logs\run_$(Get-Date -Format yyyyMMdd).log -Tail 1
 ```
 
 - 作業フォルダの決まった場所を使います（[files.md](https://github.com/hsgwa/cve_chk/blob/main/docs/usage/files.md)）。`cve_list` に一覧があれば、最も新しいファイルを使います。
-- レポートは `<作業フォルダ>/reports/<日付>/<サーバー名>/` に出ます。同じ日の 2 回目は `<日付>_<時刻>` です。
+- レポートは `<作業フォルダ>/reports/<日付>/<サーバー名>/` に出ます。同じ日の 2 回目は `<日付>_<時刻>` です。最新のフォルダ名は `reports/latest.txt` にあります。
 - 前回のレポートがあれば、サーバーごとに「前回との差分」も出します。
-- 結果は `<作業フォルダ>/logs/run_<日付>.log` の最後の行（「終了: 成功」/「終了: 失敗」）で確かめます。
+- ログの最後の行が「終了: 成功」か「終了: 失敗」かで結果を確かめます。
 - 終了コード: 0 = 成功、1 = 脆弱性の情報の更新の一部に失敗（前回の情報で照合した）、2 = 調べられなかったサーバーがある。
 
 | Linux（`check_all.sh`） | Windows（`check_all.ps1`） | 内容 |
@@ -32,19 +34,36 @@ powershell -ExecutionPolicy Bypass -File scripts\check_all.ps1 -BaseDir D:\vuln
 | 環境変数 `PYTHON` | `-Python` | 同梱の Python が無いときに使う Python |
 | 環境変数 `KEEP_LOG_DAYS` | `-KeepLogDays` | ログを残す日数（既定 90） |
 
-## 1 台を調べる
+## 1 台だけ調べる
 
+`web01` は `inventory` の下のフォルダ名（サーバー名）です。
+
+**Linux**
 ```
-./zk update --inventory-dir ~/vuln/inventory/web01                         # 初回や、ソフトの種類が増えたとき
-./zk check ~/vuln/inventory/web01
+cd ~/zk
+./zk update --inventory-dir ~/vuln/inventory/web01
 ./zk check ~/vuln/inventory/web01 --cve-list ~/vuln/cve_list/通達.xlsx
 ```
 
-- 引数は、1 台ぶんの回収物のフォルダです（対象マシンの `out/<ホスト名>/` をそのまま置いたもの）。
-- レポートはツールのフォルダの `out/<サーバー名>/` に出ます（`--out-dir` で変更）。
-- `--cve-list` を付けると、その CVE ごとの影響の有無（「CVE の判定」シート）も出します。
+**Windows（PowerShell）**
+```
+cd $HOME\zk
+.\zk update --inventory-dir $HOME\vuln\inventory\web01
+.\zk check $HOME\vuln\inventory\web01 --cve-list $HOME\vuln\cve_list\通達.xlsx
+```
 
-主なオプション（全部は `zk check --help`）:
+- `zk update` は初回と、ソフトの種類が増えたときに要ります（脆弱性の情報の取得）。
+- CVE の一覧が無ければ `--cve-list` 以降を外します。見つかった脆弱性をすべて出します。
+- レポートはツールのフォルダの `out/<サーバー名>/` に出ます（`--out-dir` で変更）。
+
+読み込みだけ確かめるとき（照合はしない）:
+
+```
+cd ~/zk
+./zk preview ~/vuln/inventory/web01 --cve-list ~/vuln/cve_list/通達.xlsx
+```
+
+主なオプション（全部は `./zk check --help`）:
 
 | オプション | 内容 |
 |---|---|
@@ -57,12 +76,11 @@ powershell -ExecutionPolicy Bypass -File scripts\check_all.ps1 -BaseDir D:\vuln
 | `--no-xlsx` | Excel を出さない（CSV だけ） |
 | `--scanner trivy` | 手元の脆弱性の情報の代わりに Trivy で照合する（下を参照） |
 
-読み込みだけ確かめるときは `./zk preview ~/vuln/inventory/web01 --cve-list ~/vuln/cve_list/通達.xlsx` を使います（照合はしません）。
-
 ## Trivy を使う場合（任意）
 
 ```
-./zk check ~/vuln/inventory/web01 --scanner trivy [--save-trivy-json フォルダ] [--trivy-results-dir フォルダ]
+cd ~/zk
+./zk check ~/vuln/inventory/web01 --scanner trivy
 ```
 
 `trivy`（Windows は `trivy.exe`）は PATH に置くか、`config.yaml` の `trivy.path` に書きます。**Trivy は syft の SBOM の Amazon Linux を「未対応の OS」として扱い、OS パッケージを照合しません。** Amazon Linux なら既定の照合を使います。

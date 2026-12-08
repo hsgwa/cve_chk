@@ -184,18 +184,27 @@ def test_set_repository_dry_run_finds_every_place():
         assert name in result.stdout, result.stdout
 
 
-def test_linux_check_all_script():
-    """Linux の管理 PC で使う check_all.sh: 実行できる印が付いていて、bash の文法が正しい。"""
+def test_linux_scripts():
+    """Linux の管理 PC で使うスクリプト: 実行できる印が付いていて、改行が LF で、bash の文法が正しい。"""
+    import os
+    import re
     import shutil
     import subprocess
 
-    mode = subprocess.run(["git", "ls-files", "-s", "scripts/check_all.sh"], capture_output=True, text=True,
-                          cwd=ROOT).stdout
-    assert mode.startswith("100755"), mode
+    scripts = sorted((ROOT / "scripts").glob("*.sh"))
+    assert {p.name for p in scripts} >= {"check_all.sh", "collect_remote.sh", "get_syft.sh"}
+    for path in scripts:
+        mode = subprocess.run(["git", "ls-files", "-s", f"scripts/{path.name}"], capture_output=True, text=True,
+                              cwd=ROOT).stdout
+        assert mode.startswith("100755"), (path.name, mode)
+        assert "\r\n" not in path.read_text(encoding="utf-8"), path.name
+    # 空の配列を set -u で展開すると bash 4.3 以前（Amazon Linux 2 など）で止まる
     text = (ROOT / "scripts" / "check_all.sh").read_text(encoding="utf-8")
-    assert "\r\n" not in text
-    import re
-    assert not re.search(r'(?<!\+)"\$\{COMMON\[@\]\}"', text)   # 空の配列を set -u で展開すると bash 4.3 以前（Amazon Linux 2 など）で止まる
-    import os
+    assert not re.search(r'(?<!\+)"\$\{COMMON\[@\]\}"', text)
+    # collect_remote.sh が対象マシンで消すのは、自分で作った作業用のフォルダだけ
+    remote = (ROOT / "scripts" / "collect_remote.sh").read_text(encoding="utf-8")
+    assert "mktemp -d '$REMOTE_BASE/vuln-collect.XXXXXX'" in remote
+    assert '"$REMOTE_BASE"/vuln-collect.??????) ;;' in remote
     if os.name != "nt" and shutil.which("bash"):   # Windows の bash は WSL のことがあり、Windows のパスを読めない
-        assert subprocess.run(["bash", "-n", str(ROOT / "scripts" / "check_all.sh")]).returncode == 0
+        for path in scripts:
+            assert subprocess.run(["bash", "-n", str(path)]).returncode == 0, path.name

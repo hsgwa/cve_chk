@@ -1,6 +1,6 @@
 # 脆弱確認（zk）
 
-**初めての人は [はじめに](https://github.com/hsgwa/cve_chk/blob/main/docs/usage/README.md) から。** zip を展開して `zk demo` を実行すると、レポートの見本ができます。
+**初めての人は [はじめに](https://github.com/hsgwa/cve_chk/blob/main/docs/usage/README.md) から。** 配布物を展開して `./zk demo`（Windows は `.\zk demo`）を実行すると、レポートの見本ができます。
 
 サーバーに入っているソフトを調べ、**どの脆弱性があるか**と**どのソフトをどの版に上げれば直るか**をレポートにするツールです。1 回のコマンドでサーバー 1 台を調べます。会社の通達などの CVE の一覧を渡せば、その CVE ごとの影響の有無も出します。インターネットにつながらないサーバー（AWS EC2 / EMR / Lambda、Linux、Windows）を対象にします。
 

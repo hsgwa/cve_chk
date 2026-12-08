@@ -1,10 +1,12 @@
 # Attach the no-install packages to each GitHub release.
 #
-#   zeijaku-kakunin-<version>-linux-x64.tar.gz    Python bundled (python-build-standalone), nothing to install
-#   zeijaku-kakunin-<version>-linux-arm64.tar.gz  same, for Graviton and other arm64 Linux
-#   zeijaku-kakunin-<version>-windows-x64.zip     Python bundled (python.org embeddable package), nothing to install
-#   zeijaku-kakunin-<version>-windows-arm64.zip   same, for Windows on ARM
-#   zeijaku-kakunin-<version>.zip                 without Python (needs Python 3.10 or later)
+#   zeijaku-kakunin-linux-x64.tar.gz    Python bundled (python-build-standalone), nothing to install
+#   zeijaku-kakunin-linux-arm64.tar.gz  same, for Graviton and other arm64 Linux
+#   zeijaku-kakunin-windows-x64.zip     Python bundled (python.org embeddable package), nothing to install
+#   zeijaku-kakunin-windows-arm64.zip   same, for Windows on ARM
+#   zeijaku-kakunin.zip                 without Python (needs Python 3.10 or later)
+# The file names have no version, so the docs can use .../releases/latest/download/<name> as is.
+# Each archive holds one folder, zk/.
 name: release
 on:
   release:

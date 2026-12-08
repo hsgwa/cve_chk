@@ -4,12 +4,12 @@ r"""インストール不要の配布物（ポータブル版）を作る（Pyth
     python tools/build_portable.py --out dist --python-embed python-3.13.5-embed-amd64.zip --name windows-x64
     python tools/build_portable.py --out dist --python-standalone cpython-3.13.9+20251014-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz --name linux-x64
 
-作るもの（dist/zeijaku-kakunin-<版>[-<name>]/ と、その zip。Linux 用は tar.gz）:
+作るもの（dist/zeijaku-kakunin[-<name>].zip。Linux 用は .tar.gz。中は zk/ フォルダ 1 つ）:
     zk.pyz                 ツール本体と依存ライブラリ（すべて Python だけで書かれたもの）を 1 つにした実行ファイル
     zk.cmd / zk            zk.pyz を実行する入口（Windows / Linux）。python/ があればそれを使う
     python/                Windows: --python-embed（python.org の「埋め込み用」Python）
                            Linux:   --python-standalone（python-build-standalone の install_only。単体で動く Python）
-    scripts/               check_all.ps1（Windows）と check_all.sh（Linux）
+    scripts/               check_all.ps1（Windows）、check_all.sh・collect_remote.sh・get_syft.sh（Linux）
     collectors/            対象マシンで使う回収スクリプト
     examples/              サンプル（zk demo で使う）
     config.yaml、LICENSE、THIRD_PARTY_LICENSES.txt（同梱した依存ライブラリと Python のライセンス）、README.txt
@@ -125,11 +125,14 @@ def main() -> None:
     parser.add_argument("--name", help="配布物の名前に付ける区別（例 windows-x64、linux-x64）")
     args = parser.parse_args()
 
-    name = f"zeijaku-kakunin-{version()}" + (f"-{args.name}" if args.name else "")
+    # ファイル名に版を入れない（どの版でも、文書のコマンドをそのまま使えるように）。版は zk --version と README.txt で分かる。
+    # 中のフォルダ名は zk（展開すると ~/zk や C:\Users\<名前>\zk になる）
+    name = "zeijaku-kakunin" + (f"-{args.name}" if args.name else "")
     out = Path(args.out)
-    folder = out / name
-    if folder.exists():
-        shutil.rmtree(folder)
+    stage = out / name
+    if stage.exists():
+        shutil.rmtree(stage)
+    folder = stage / "zk"
     folder.mkdir(parents=True)
     licenses: list[str] = []
 
@@ -143,8 +146,10 @@ def main() -> None:
         add_standalone_python(Path(args.python_standalone), folder, licenses)
     (folder / "scripts").mkdir()
     shutil.copy2(ROOT / "scripts" / "check_all.ps1", folder / "scripts")
-    (folder / "scripts" / "check_all.sh").write_bytes((ROOT / "scripts" / "check_all.sh").read_bytes().replace(b"\r\n", b"\n"))
-    (folder / "scripts" / "check_all.sh").chmod(0o755)
+    for script in sorted((ROOT / "scripts").glob("*.sh")):
+        target = folder / "scripts" / script.name
+        target.write_bytes(script.read_bytes().replace(b"\r\n", b"\n"))
+        target.chmod(0o755)
     shutil.copytree(ROOT / "collectors", folder / "collectors")
     (folder / "collectors" / "collect_linux.sh").chmod(0o755)
     shutil.copytree(ROOT / "examples", folder / "examples", ignore=shutil.ignore_patterns("*.py", "__pycache__"))
@@ -154,9 +159,13 @@ def main() -> None:
         "同梱している依存ライブラリと Python のライセンス\n\n" + "\n\n".join(licenses), encoding="utf-8")
     (folder / "README.txt").write_text(
         "脆弱確認（zk）" + version() + "\n\n"
-        "インストール不要です。このフォルダで次を実行します。\n"
-        "  Linux:   ./zk demo、./zk init ~/vuln、./zk check <回収物のフォルダ>、./scripts/check_all.sh ~/vuln\n"
-        "  Windows: zk demo、zk init D:\\vuln、zk check <回収物のフォルダ>（PowerShell では .\\zk）\n"
+        "インストール不要です。まず見本のレポートを作ります。\n\n"
+        "  Linux:\n"
+        "    cd ~/zk\n"
+        "    ./zk demo\n\n"
+        "  Windows（PowerShell）:\n"
+        "    cd $HOME\\zk\n"
+        "    .\\zk demo\n\n"
         "要らなくなったら、このフォルダごと消します。\n\n"
         f"使い方: {repository_url()}/blob/main/docs/usage/README.md\n", encoding="utf-8")
 
@@ -164,11 +173,11 @@ def main() -> None:
         # Linux 用は tar.gz（実行権とリンクを保つ）
         archive = out / f"{name}.tar.gz"
         with tarfile.open(archive, "w:gz") as tar:
-            tar.add(folder, arcname=name)
+            tar.add(folder, arcname="zk")
         print(folder)
         print(archive)
         return
-    zip_path = shutil.make_archive(str(out / name), "zip", out, name)
+    zip_path = shutil.make_archive(str(out / name), "zip", stage, "zk")
     print(folder)
     print(zip_path)
 

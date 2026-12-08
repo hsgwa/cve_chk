@@ -3,14 +3,14 @@
 ## 作業フォルダ
 
 ```
-<作業フォルダ>/                    Linux の例 ~/vuln、Windows の例 D:\vuln
+<作業フォルダ>/                    Linux は ~/vuln、Windows は $HOME\vuln
   inventory/<サーバー名>/          回収物（人が置く）
   cve_list/                        CVE の一覧（任意。人が置く。最も新しいファイルを使う）
   reports/<日付>/<サーバー名>/     レポート（自動。reports/latest.txt に最新の日付）
   logs/                            実行ログ（自動。90 日で消える）
 ```
 
-`zk init ~/vuln`（Windows は `zk init D:\vuln`）で作れます。ローカルのディスクに作ります。`/tmp` や `%TEMP%` など自動で掃除される場所は使いません。
+`cd ~/zk && ./zk init ~/vuln`（Windows の PowerShell は `cd $HOME\zk; .\zk init $HOME\vuln`）で作れます。ローカルのディスクに作ります。`/tmp` や `%TEMP%` など自動で掃除される場所は使いません。
 
 ## 回収物 `inventory/<サーバー名>/`
 

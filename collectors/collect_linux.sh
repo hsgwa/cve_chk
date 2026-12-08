@@ -270,6 +270,13 @@ cat > "$OUT_DIR/os_info.json" <<JSON
 }
 JSON
 
+# sudo で実行したときは、回収物を実行した人の持ち物にする（sudo なしで持ち出し、フォルダごと消せるように）。
+# 変えるのはスクリプトのフォルダの out/ の中だけ
+if [ -n "${SUDO_UID:-}" ] && [ "$(id -u)" -eq 0 ]; then
+  case "$OUT_DIR" in
+    "$SCRIPT_DIR"/out/*) chown -R "$SUDO_UID:${SUDO_GID:-$SUDO_UID}" "$SCRIPT_DIR/out" 2>/dev/null || true ;;
+  esac
+fi
 log "収集終了（$(( $(date +%s) - START_EPOCH )) 秒）。$OUT_DIR をフォルダごと回収してください"
 [ "$SYFT_STATUS" = "ok" ] || exit 3
 exit 0

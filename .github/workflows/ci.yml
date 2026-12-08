@@ -190,13 +190,13 @@ jobs:
           grep " $file\$" SHA256SUMS | sha256sum -c -
           python tools/build_portable.py --out dist --python-standalone "$file" --name linux-x64
           mkdir portable && tar -xzf dist/*.tar.gz -C portable
-          ls -la portable/*/ portable/*/scripts
+          ls -la portable/zk/ portable/zk/scripts
       - name: Use it in clean containers (the steps of docs/usage/README.md)
         run: |
           cat > use.sh <<'EOF'
           set -eu
           command -v find >/dev/null || dnf install -y -q findutils >/dev/null
-          cd /portable/zeijaku-kakunin-*
+          cd /portable/zk
           ./zk --version
           ./python/bin/python3 -c "import sys; assert sys.prefix.startswith('/portable/'), sys.prefix; print('bundled Python', sys.version.split()[0])"
           ./zk demo --out-dir /tmp/demo
@@ -217,6 +217,35 @@ jobs:
           for image in ubuntu:24.04 amazonlinux:2023; do
             docker run --rm -v "$PWD/portable:/portable" -v "$PWD/use.sh:/use.sh:ro" "$image" bash /use.sh
           done
+      - name: get_syft.sh and collect_remote.sh (SSH replaced by local commands; collects this runner)
+        run: |
+          set -eu
+          cd portable/zk
+          ./scripts/get_syft.sh 1.18.1
+          ls -la syft
+          # 偽の ssh / scp: ホスト名を読み捨てて、このマシンで実行する（sudo はパスワードなしで使える）
+          mkdir -p /tmp/fake
+          cat > /tmp/fake/ssh <<'EOF'
+          #!/usr/bin/env bash
+          args=(); while [ $# -gt 0 ]; do case "$1" in -t|-q) shift ;; -*) shift 2 ;; *) args+=("$1"); shift ;; esac; done
+          exec bash -c "${args[*]:1}"
+          EOF
+          cat > /tmp/fake/scp <<'EOF'
+          #!/usr/bin/env bash
+          args=(); for a in "$@"; do case "$a" in -q|-r) ;; *) args+=("${a#*:}") ;; esac; done
+          dest="${args[-1]}"; unset 'args[-1]'
+          bash -c "cp -r ${args[*]} '$dest'"
+          EOF
+          chmod +x /tmp/fake/ssh /tmp/fake/scp
+          sudo mkdir -p /opt/sample && sudo cp examples/inventory/web-ec2/*.json /opt/sample/
+          SSH=/tmp/fake/ssh SCP=/tmp/fake/scp COLLECT_ENV="SCAN_ROOT=/opt/sample" \
+            ./scripts/collect_remote.sh /tmp/remote-vuln this-runner
+          host=$(hostname)
+          test -f "/tmp/remote-vuln/inventory/$host/os_info.json"
+          test -f "/tmp/remote-vuln/inventory/$host/cdx_syft.json"
+          test "$(stat -c %U "/tmp/remote-vuln/inventory/$host/os_info.json")" = "$(id -un)"   # 回収物は実行した人の持ち物
+          if ls -d /var/tmp/vuln-collect.* 2>/dev/null; then echo "the work folder was left on the target"; exit 1; fi
+          echo "collect_remote OK"
 
   linux-e2e:
     strategy:

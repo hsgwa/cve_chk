@@ -349,9 +349,9 @@ _INIT_README = """\
 2. 調べたい CVE の一覧（会社の通達の Excel など）があれば cve_list に置く（無くてもよい）
 3. ツールのフォルダで次を実行する（全サーバーを 1 台ずつ調べる）
      Linux:   ./scripts/check_all.sh {base}
-     Windows: powershell -ExecutionPolicy Bypass -File scripts\\check_all.ps1 -BaseDir {base}
-   1 台だけなら（Linux は ./zk）
-     zk check {server} --cve-list {cve_list}
+     Windows: powershell -ExecutionPolicy Bypass -File .\\scripts\\check_all.ps1 -BaseDir {base}
+   1 台だけなら（Windows は .\\zk）
+     ./zk check {server} --cve-list {cve_list}
 4. reports/<日付>/<サーバー名>/report.xlsx を開く
 
 使い方: {usage}

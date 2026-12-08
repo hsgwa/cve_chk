@@ -20,11 +20,11 @@
 
 | 手順 | Linux | Windows |
 |---|---|---|
-| 1. リリースの配布物を取得して展開する | `zeijaku-kakunin-<版>-linux-x64.tar.gz` を `~/zk` に展開 | `zeijaku-kakunin-<版>-windows-x64.zip` を `D:\zk` に展開 |
-| 2. 見本のレポートができることを確かめる | `./zk demo` | `zk demo` |
-| 3. 作業フォルダを作る（ローカルのディスク。自動で掃除される場所は不可） | `./zk init ~/vuln` | `zk init D:\vuln` |
-| 4. 回収物（と CVE の一覧）を置き、調査を実行する（初回は脆弱性データの取得に数十分。約 2.3 GB で、空きは 5 GB 以上） | `./scripts/check_all.sh ~/vuln` | `powershell -ExecutionPolicy Bypass -File scripts\check_all.ps1 -BaseDir D:\vuln` |
-| 5. ログの最後が「終了: 成功」で、`reports/<日付>/<サーバー名>/` ができたことを確かめる | `tail -n 1 ~/vuln/logs/run_*.log` | `D:\vuln\logs\run_<日付>.log` を開く |
+| 1. リリースの配布物を取得して展開する | `zeijaku-kakunin-linux-x64.tar.gz` をホームフォルダに展開（`~/zk` ができる） | `zeijaku-kakunin-windows-x64.zip` を `$HOME` に展開（`$HOME\zk` ができる） |
+| 2. 見本のレポートができることを確かめる | `cd ~/zk && ./zk demo` | `cd $HOME\zk; .\zk demo` |
+| 3. 作業フォルダを作る（ローカルのディスク。自動で掃除される場所は不可） | `cd ~/zk && ./zk init ~/vuln` | `cd $HOME\zk; .\zk init $HOME\vuln` |
+| 4. 回収物（と CVE の一覧）を置き、調査を実行する（初回は脆弱性データの取得に数十分。約 2.3 GB で、空きは 5 GB 以上） | `cd ~/zk && ./scripts/check_all.sh ~/vuln` | `cd $HOME\zk; powershell -ExecutionPolicy Bypass -File .\scripts\check_all.ps1 -BaseDir $HOME\vuln` |
+| 5. ログの最後が「終了: 成功」で、`reports/<日付>/<サーバー名>/` ができたことを確かめる | `tail -n 1 ~/vuln/logs/run_$(date +%Y%m%d).log` | `Get-Content $HOME\vuln\logs\run_$(Get-Date -Format yyyyMMdd).log -Tail 1` |
 
 ## 3. 人の作業
 
