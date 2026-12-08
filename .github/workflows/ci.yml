@@ -184,7 +184,7 @@ jobs:
       - name: Build the portable package (Linux x64, Python bundled)
         run: |
           base="https://github.com/astral-sh/python-build-standalone/releases/download/${PBS_TAG}"
-          file="cpython-${PBS_PYTHON}+${PBS_TAG}-x86_64-unknown-linux-gnu-install_only.tar.gz"
+          file="cpython-${PBS_PYTHON}+${PBS_TAG}-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
           curl -sSfL -o SHA256SUMS "$base/SHA256SUMS"
           curl -sSfL -o "$file" "$base/$file"
           grep " $file\$" SHA256SUMS | sha256sum -c -

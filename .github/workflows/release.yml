@@ -42,15 +42,15 @@ jobs:
           base="https://github.com/astral-sh/python-build-standalone/releases/download/${PBS_TAG}"
           curl -sSfL -o SHA256SUMS "$base/SHA256SUMS"
           for arch in x86_64 aarch64; do
-            file="cpython-${PBS_PYTHON}+${PBS_TAG}-${arch}-unknown-linux-gnu-install_only.tar.gz"
+            file="cpython-${PBS_PYTHON}+${PBS_TAG}-${arch}-unknown-linux-gnu-install_only_stripped.tar.gz"
             curl -sSfL -o "$file" "$base/$file"
             grep " $file\$" SHA256SUMS | sha256sum -c -
           done
           sha256sum embed-*.zip
       - name: Build
         run: |
-          python tools/build_portable.py --out dist --python-standalone "cpython-${PBS_PYTHON}+${PBS_TAG}-x86_64-unknown-linux-gnu-install_only.tar.gz" --name linux-x64
-          python tools/build_portable.py --out dist --python-standalone "cpython-${PBS_PYTHON}+${PBS_TAG}-aarch64-unknown-linux-gnu-install_only.tar.gz" --name linux-arm64
+          python tools/build_portable.py --out dist --python-standalone "cpython-${PBS_PYTHON}+${PBS_TAG}-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz" --name linux-x64
+          python tools/build_portable.py --out dist --python-standalone "cpython-${PBS_PYTHON}+${PBS_TAG}-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz" --name linux-arm64
           python tools/build_portable.py --out dist --python-embed embed-amd64.zip --name windows-x64
           python tools/build_portable.py --out dist --python-embed embed-arm64.zip --name windows-arm64
           python tools/build_portable.py --out dist

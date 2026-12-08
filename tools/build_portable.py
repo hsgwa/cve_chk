@@ -2,7 +2,7 @@ r"""インストール不要の配布物（ポータブル版）を作る（Pyth
 
     python tools/build_portable.py --out dist                                   # Python を含まない版（zip）
     python tools/build_portable.py --out dist --python-embed python-3.13.5-embed-amd64.zip --name windows-x64
-    python tools/build_portable.py --out dist --python-standalone cpython-3.13.9+20251014-x86_64-unknown-linux-gnu-install_only.tar.gz --name linux-x64
+    python tools/build_portable.py --out dist --python-standalone cpython-3.13.9+20251014-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz --name linux-x64
 
 作るもの（dist/zeijaku-kakunin-<版>[-<name>]/ と、その zip。Linux 用は tar.gz）:
     zk.pyz                 ツール本体と依存ライブラリ（すべて Python だけで書かれたもの）を 1 つにした実行ファイル
