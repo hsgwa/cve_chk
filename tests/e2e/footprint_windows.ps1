@@ -14,6 +14,7 @@
   - ユーザーのレジストリの記録（ntuser.dat*、UsrClass.dat*）
   - エクスプローラーの縮小版のキャッシュ（thumbcache_*）、ストアアプリの設定（AppData\Local\Packages\）
   - Windows Update と BITS のファイル・サービスの開始の種類、OneSettings、TokenBroker（OS が裏で書き換える）
+  - Firefox の定期タスクが書くもの（AppData の Mozilla。CI のランナーに入っている）
 
 使い方: footprint_windows.ps1 -Collector <collect_win.ps1> -Dest <回収物のコピー先> -ScanRoots <走査するフォルダ>...
 #>
@@ -30,7 +31,9 @@ $ignoreNames = @('StartupProfileData-*', 'ntuser.dat*', 'UsrClass.dat*', 'thumbc
 $ignorePaths = @('*\AppData\Local\Packages\*',
     # Windows Update とその配信（BITS）、設定の取得、サインインのトークン。OS がいつでも裏で書き換える（CI で確認）
     '*\ProgramData\Microsoft\Network\Downloader\*', '*\ProgramData\USOPrivate\*', '*\ProgramData\USOShared\*',
-    '*\ProgramData\Microsoft\Windows\OneSettings\*', '*\AppData\Local\Microsoft\TokenBroker\*')
+    '*\ProgramData\Microsoft\Windows\OneSettings\*', '*\AppData\Local\Microsoft\TokenBroker\*',
+    # CI のランナーに入っている Firefox の定期タスク（既定のブラウザの確認）が書くもの（CI で確認）
+    '*\AppData\Roaming\Mozilla\*', '*\AppData\Local\Mozilla\*')
 # Windows Update が開始の種類を切り替えるサービス（回収スクリプトはサービスに触れない。静的な検査で確認）
 $ignoreServices = @('BITS', 'wuauserv', 'UsoSvc', 'DoSvc', 'WaaSMedicSvc')
 
